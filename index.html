@@ -1,0 +1,1424 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LocalMart - Multi-Role Portal System</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Google Fonts: Plus Jakarta Sans (Simple & Clean) -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        beige: {
+                            50: '#fdfbf7',
+                            100: '#f7f3ec',
+                            200: '#ede6d8',
+                            300: '#e2d7c3',
+                        },
+                        brand: {
+                            400: '#34d399',
+                            500: '#10b981',
+                            600: '#059669',
+                        },
+                        cyber: {
+                            purple: '#8b5cf6',
+                            cyan: '#00f0ff',
+                            dark: '#05070d'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #f7f3ec;
+            color: #1e293b;
+            overflow-x: hidden;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        .beige-bg {
+            background-color: #f7f3ec;
+        }
+
+        .glass-card {
+            background: #ffffff;
+            border: 1px solid #e2d7c3;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.04);
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .glass-card:hover {
+            transform: translateY(-5px);
+            border-color: #10b981;
+            box-shadow: 0 12px 28px rgba(16, 185, 129, 0.12);
+        }
+
+        .click-sparkle {
+            position: fixed;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            pointer-events: none;
+            background: #10b981;
+            animation: sparkleFade 0.5s ease-out forwards;
+            z-index: 9999;
+        }
+
+        @keyframes sparkleFade {
+            0% { transform: scale(1); opacity: 0.8; }
+            100% { transform: scale(2.5); opacity: 0; }
+        }
+
+        .cart-pop-particle {
+            position: absolute;
+            pointer-events: none;
+            animation: popFly 0.8s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+            z-index: 1000;
+        }
+
+        @keyframes popFly {
+            0% { transform: translate(0, 0) scale(1) rotate(0deg); opacity: 1; }
+            50% { transform: translate(var(--tw-translate-x), var(--tw-translate-y)) scale(1.4) rotate(180deg); opacity: 0.9; }
+            100% { transform: translate(calc(var(--tw-translate-x) * 1.4), calc(var(--tw-translate-y) * 1.4 - 25px)) scale(0) rotate(360deg); opacity: 0; }
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(12px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .neon-btn {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            box-shadow: 0 4px 14px rgba(16, 185, 129, 0.25);
+            transition: all 0.25s ease;
+        }
+        .neon-btn:hover {
+            box-shadow: 0 6px 20px rgba(16, 185, 129, 0.4);
+            transform: translateY(-2px);
+        }
+    </style>
+
+    <script>
+        window.activeRole = null;
+        window.currentUser = null;
+        window.pendingRole = null;
+        window.cart = [];
+        window.customerOrders = JSON.parse(localStorage.getItem('localmart_customer_orders')) || [];
+
+        const defaultProducts = [
+            { id: "1", name: "Fresh Farm Organic Milk", category: "Dairy", price: 65, store: "Sharma Dairy", stock: true, image: "https://images.unsplash.com/photo-1563636619-e9143da7973b?w=500&auto=format&fit=crop&q=80" },
+            { id: "2", name: "Fresh Red Apples (1kg)", category: "Fruits", price: 140, store: "Green Grocery", stock: true, image: "https://images.unsplash.com/photo-1560806887-1e4cd0b6cbd6?w=500&auto=format&fit=crop&q=80" },
+            { id: "3", name: "Whole Wheat Bread", category: "Bakery", price: 45, store: "Crown Bakery", stock: true, image: "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=500&auto=format&fit=crop&q=80" },
+            { id: "4", name: "Organic Farm Eggs (12 pcs)", category: "Dairy", price: 90, store: "Sharma Dairy", stock: false, image: "https://images.unsplash.com/photo-1516467508483-a7212febe31a?w=500&auto=format&fit=crop&q=80" },
+            { id: "5", name: "Crisp Fresh Tomatoes (1kg)", category: "Vegetables", price: 35, store: "Green Grocery", stock: true, image: "https://images.unsplash.com/photo-1592924357228-91a4daadcfea?w=500&auto=format&fit=crop&q=80" },
+            { id: "6", name: "Cold Pressed Olive Oil (1L)", category: "Essentials", price: 490, store: "Gupta Supermart", stock: true, image: "https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=500&auto=format&fit=crop&q=80" }
+        ];
+
+        window.products = [];
+        window.API_BASE_URL = 'http://localhost:5000/api/products';
+
+        window.vendorRequests = JSON.parse(localStorage.getItem('localmart_vendor_reqs')) || [
+            { id: "VREQ-101", storeName: "Verma Dairy & General", owner: "Ramesh Verma", phone: "9876543210", status: "pending" }
+        ];
+        window.riderRequests = JSON.parse(localStorage.getItem('localmart_rider_reqs')) || [
+            { id: "RREQ-201", name: "Suresh Kumar", phone: "9123456780", vehicle: "Motorcycle", status: "pending" }
+        ];
+
+        const defaultDeliveryRides = [
+            { id: "ORD-9823", store: "Sharma Dairy", customer: "Rahul Verma", address: "Sector 4, Flat 302", items: 3, payout: 220, status: "pending" },
+            { id: "ORD-9824", store: "Green Grocery", customer: "Priya Patel", address: "Green Park, House #12", items: 5, payout: 345, status: "pending" },
+            { id: "ORD-9820", store: "Crown Bakery", customer: "Amit Kumar", address: "Phase 2, Block C", items: 2, payout: 115, status: "completed" }
+        ];
+
+        window.deliveryRides = JSON.parse(localStorage.getItem('localmart_delivery_rides')) || defaultDeliveryRides;
+
+        // Subtle Cursor Sparkle
+        document.addEventListener('click', function (e) {
+            const sparkle = document.createElement('div');
+            sparkle.className = 'click-sparkle';
+            sparkle.style.left = `${e.clientX - 4}px`;
+            sparkle.style.top = `${e.clientY - 4}px`;
+            document.body.appendChild(sparkle);
+            setTimeout(() => sparkle.remove(), 500);
+        });
+
+        window.showToast = function(message, type = 'success') {
+            const toast = document.getElementById('toast-notification');
+            const toastMsg = document.getElementById('toast-message');
+            const toastIcon = document.getElementById('toast-icon');
+            if (!toast || !toastMsg) return;
+
+            toastMsg.innerText = message;
+            if (type === 'success') {
+                toastIcon.innerHTML = `<i data-lucide="check-circle" class="w-5 h-5 text-emerald-400"></i>`;
+            } else {
+                toastIcon.innerHTML = `<i data-lucide="alert-circle" class="w-5 h-5 text-amber-400"></i>`;
+            }
+            if (window.lucide) lucide.createIcons();
+
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        };
+
+        /* INITIAL PORTAL CONTROLLER */
+        window.enterPortal = function(role, username) {
+            window.activeRole = role;
+            window.currentUser = username || (role.toUpperCase() + " USER");
+
+            document.getElementById('portal-landing').classList.add('hidden');
+            document.getElementById('main-app-header').classList.remove('hidden');
+
+            const viewCustomer = document.getElementById('view-customer');
+            const viewVendor = document.getElementById('view-vendor');
+            const viewDelivery = document.getElementById('view-delivery');
+            const viewAdmin = document.getElementById('view-admin');
+            const navCart = document.getElementById('nav-cart-btn');
+            const navOrders = document.getElementById('nav-orders-btn');
+            const navSearch = document.getElementById('nav-search-bar');
+
+            [viewCustomer, viewVendor, viewDelivery, viewAdmin].forEach(v => v.classList.add('hidden'));
+
+            document.getElementById('user-profile-badge').innerText = window.currentUser;
+            document.getElementById('user-role-tag').innerText = role.toUpperCase();
+
+            if (role === 'customer') {
+                viewCustomer.classList.remove('hidden');
+                navCart.classList.remove('hidden');
+                navOrders.classList.remove('hidden');
+                navSearch.classList.remove('hidden');
+                window.loadProducts();
+                window.updateMyOrdersUI();
+            } else if (role === 'vendor') {
+                viewVendor.classList.remove('hidden');
+                navCart.classList.add('hidden');
+                navOrders.classList.add('hidden');
+                navSearch.classList.add('hidden');
+                window.loadProducts();
+            } else if (role === 'delivery') {
+                viewDelivery.classList.remove('hidden');
+                navCart.classList.add('hidden');
+                navOrders.classList.add('hidden');
+                navSearch.classList.add('hidden');
+                window.renderDeliveryRides();
+            } else if (role === 'admin') {
+                viewAdmin.classList.remove('hidden');
+                navCart.classList.add('hidden');
+                navOrders.classList.add('hidden');
+                navSearch.classList.add('hidden');
+                window.renderAdminDashboard();
+            }
+
+            if (window.lucide) lucide.createIcons();
+            window.showToast(`Logged in as ${role.toUpperCase()} successfully!`);
+        };
+
+        window.logout = function() {
+            window.activeRole = null;
+            window.currentUser = null;
+            document.getElementById('main-app-header').classList.add('hidden');
+            document.getElementById('view-customer').classList.add('hidden');
+            document.getElementById('view-vendor').classList.add('hidden');
+            document.getElementById('view-delivery').classList.add('hidden');
+            document.getElementById('view-admin').classList.add('hidden');
+            document.getElementById('portal-landing').classList.remove('hidden');
+            window.showToast("Logged out of Portal");
+        };
+
+        /* API & DATA LOADING */
+        window.loadProducts = async function() {
+            const localSaved = localStorage.getItem('localmart_products');
+            if (localSaved) {
+                window.products = JSON.parse(localSaved);
+            } else {
+                window.products = [...defaultProducts];
+            }
+
+            try {
+                const res = await fetch(window.API_BASE_URL);
+                if (res.ok) {
+                    const data = await res.json();
+                    if (Array.isArray(data) && data.length > 0) {
+                        const fetched = data.map(item => ({
+                            id: item._id || item.id || Date.now().toString(),
+                            name: item.name,
+                            category: item.category,
+                            price: item.price,
+                            store: item.store || "Sharma Dairy",
+                            stock: item.stock !== undefined ? item.stock : true,
+                            image: item.image || "https://images.unsplash.com/photo-1542838132-92c53300491e?w=500&auto=format&fit=crop&q=80"
+                        }));
+                        window.products = fetched;
+                        localStorage.setItem('localmart_products', JSON.stringify(fetched));
+                    }
+                }
+            } catch (err) {
+                console.log("Backend offline, working in offline mode.");
+            } finally {
+                if (window.activeRole === 'customer') window.renderProducts();
+                if (window.activeRole === 'vendor') window.renderVendorInventory();
+            }
+        };
+
+        /* MARKETPLACE LOGIC */
+        window.renderProducts = function(itemsToRender) {
+            const grid = document.getElementById('product-grid');
+            if (!grid) return;
+            grid.innerHTML = '';
+            const list = itemsToRender || window.products;
+
+            if (list.length === 0) {
+                grid.innerHTML = `<div class="col-span-full text-center py-20 text-slate-500 font-semibold">No products available.</div>`;
+                return;
+            }
+
+            list.forEach((p, index) => {
+                const card = document.createElement('div');
+                card.className = "glass-card rounded-3xl overflow-hidden flex flex-col group animate-fade-in relative";
+                card.style.animationDelay = `${index * 40}ms`;
+                
+                card.innerHTML = `
+                    <div class="relative h-52 overflow-hidden bg-beige-100">
+                        <img src="${p.image}" alt="${p.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out">
+                        <span class="absolute top-3.5 left-3.5 bg-white/95 text-slate-800 text-[11px] font-bold px-3 py-1 rounded-full border border-beige-300 shadow-sm">
+                            ${p.category}
+                        </span>
+                        <span class="absolute top-3.5 right-3.5 ${p.stock ? 'bg-emerald-600' : 'bg-rose-600'} text-white text-[10px] font-bold px-2.5 py-1 rounded-lg uppercase tracking-wider shadow-sm">
+                            ${p.stock ? 'IN STOCK' : 'OUT OF STOCK'}
+                        </span>
+                    </div>
+                    <div class="p-5 flex-1 flex flex-col justify-between bg-white">
+                        <div>
+                            <p class="text-xs font-semibold text-emerald-700 mb-1 flex items-center gap-1">
+                                <i data-lucide="store" class="w-3.5 h-3.5"></i> ${p.store}
+                            </p>
+                            <h3 class="font-bold text-slate-900 text-base line-clamp-1 group-hover:text-emerald-700 transition-colors">${p.name}</h3>
+                        </div>
+                        <div class="mt-5 flex items-center justify-between pt-3 border-t border-beige-200">
+                            <div>
+                                <span class="text-[10px] text-slate-500 block font-semibold uppercase tracking-wider">Price</span>
+                                <span class="text-xl font-extrabold text-slate-900">₹${p.price}</span>
+                            </div>
+                            <button onclick="addToCart('${p.id}', this, event)" ${!p.stock ? 'disabled' : ''} 
+                                    class="relative overflow-hidden px-4 py-2.5 rounded-2xl text-xs font-bold flex items-center gap-2 ${p.stock ? 'neon-btn text-white' : 'bg-slate-200 text-slate-500 cursor-not-allowed'}">
+                                <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                                <span>${p.stock ? 'Add to Cart' : 'Sold Out'}</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.addToCart = function(id, btnElement, event) {
+            const prod = window.products.find(p => String(p.id) === String(id));
+            if (!prod || !prod.stock) return;
+
+            if (event) {
+                const cartNavBtn = document.getElementById('nav-cart-btn');
+                const targetRect = cartNavBtn ? cartNavBtn.getBoundingClientRect() : { left: window.innerWidth - 60, top: 30 };
+                
+                for (let i = 0; i < 5; i++) {
+                    const particle = document.createElement('div');
+                    particle.className = 'cart-pop-particle';
+                    particle.innerHTML = `<i data-lucide="shopping-bag" class="w-4 h-4 text-emerald-600"></i>`;
+                    const dx = (targetRect.left - event.clientX) * (0.6 + Math.random() * 0.4);
+                    const dy = (targetRect.top - event.clientY) * (0.6 + Math.random() * 0.4);
+                    
+                    particle.style.left = `${event.clientX}px`;
+                    particle.style.top = `${event.clientY}px`;
+                    particle.style.setProperty('--tw-translate-x', `${dx}px`);
+                    particle.style.setProperty('--tw-translate-y', `${dy}px`);
+                    
+                    document.body.appendChild(particle);
+                    if (window.lucide) lucide.createIcons();
+                    setTimeout(() => particle.remove(), 800);
+                }
+            }
+
+            if (btnElement) {
+                const original = btnElement.innerHTML;
+                btnElement.classList.add('scale-105');
+                btnElement.innerHTML = `<i data-lucide="check" class="w-4 h-4"></i> Added`;
+                if (window.lucide) lucide.createIcons();
+                setTimeout(() => {
+                    btnElement.classList.remove('scale-105');
+                    btnElement.innerHTML = original;
+                    if (window.lucide) lucide.createIcons();
+                }, 900);
+            }
+
+            const existing = window.cart.find(item => String(item.id) === String(id));
+            if (existing) existing.qty += 1;
+            else window.cart.push({ ...prod, qty: 1 });
+
+            window.updateCartUI();
+            window.showToast(`${prod.name} added to cart!`);
+        };
+
+        window.updateCartUI = function() {
+            const badge = document.getElementById('cart-count-badge');
+            const totalCount = window.cart.reduce((sum, item) => sum + item.qty, 0);
+            if (badge) badge.innerText = totalCount;
+
+            const container = document.getElementById('cart-items');
+            const subtotalEl = document.getElementById('cart-subtotal');
+            const totalEl = document.getElementById('cart-total');
+
+            if (!container) return;
+            container.innerHTML = '';
+            let subtotal = 0;
+
+            if (window.cart.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-20 text-slate-400">
+                        <i data-lucide="shopping-cart" class="w-12 h-12 mx-auto mb-3 opacity-40 text-emerald-600"></i>
+                        <p class="font-semibold text-sm text-slate-500">Cart is empty</p>
+                    </div>`;
+            } else {
+                window.cart.forEach((item) => {
+                    subtotal += item.price * item.qty;
+                    const itemEl = document.createElement('div');
+                    itemEl.className = "flex items-center justify-between p-4 bg-beige-100 rounded-2xl border border-beige-300";
+                    itemEl.innerHTML = `
+                        <div class="flex items-center space-x-3.5">
+                            <img src="${item.image}" class="w-12 h-12 rounded-xl object-cover border border-beige-300">
+                            <div>
+                                <h4 class="text-xs font-bold text-slate-900 line-clamp-1">${item.name}</h4>
+                                <span class="text-xs text-emerald-700 font-bold">₹${item.price} × ${item.qty}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <button onclick="changeQty('${item.id}', -1)" class="w-7 h-7 rounded-xl bg-white text-slate-700 font-bold text-xs flex items-center justify-center border border-beige-300 hover:bg-beige-200">-</button>
+                            <span class="text-xs font-bold text-slate-900 w-4 text-center">${item.qty}</span>
+                            <button onclick="changeQty('${item.id}', 1)" class="w-7 h-7 rounded-xl bg-white text-slate-700 font-bold text-xs flex items-center justify-center border border-beige-300 hover:bg-beige-200">+</button>
+                        </div>
+                    `;
+                    container.appendChild(itemEl);
+                });
+            }
+
+            const deliveryFee = window.cart.length > 0 ? 25 : 0;
+            if (subtotalEl) subtotalEl.innerText = `₹${subtotal}`;
+            if (totalEl) totalEl.innerText = `₹${subtotal + deliveryFee}`;
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.changeQty = function(id, delta) {
+            const idx = window.cart.findIndex(i => String(i.id) === String(id));
+            if (idx > -1) {
+                window.cart[idx].qty += delta;
+                if (window.cart[idx].qty <= 0) window.cart.splice(idx, 1);
+            }
+            window.updateCartUI();
+        };
+
+        window.toggleCartDrawer = function() {
+            const drawer = document.getElementById('cart-drawer');
+            const overlay = document.getElementById('cart-overlay');
+            if (drawer && overlay) {
+                drawer.classList.toggle('translate-x-full');
+                overlay.classList.toggle('hidden');
+            }
+        };
+
+        /* MY ORDERS LOGIC */
+        window.toggleOrdersDrawer = function() {
+            const drawer = document.getElementById('orders-drawer');
+            const overlay = document.getElementById('orders-overlay');
+            if (drawer && overlay) {
+                drawer.classList.toggle('translate-x-full');
+                overlay.classList.toggle('hidden');
+                window.updateMyOrdersUI();
+            }
+        };
+
+        window.updateMyOrdersUI = function() {
+            window.customerOrders = JSON.parse(localStorage.getItem('localmart_customer_orders')) || [];
+            const badge = document.getElementById('orders-count-badge');
+            if (badge) badge.innerText = window.customerOrders.length;
+
+            const container = document.getElementById('my-orders-list');
+            if (!container) return;
+            container.innerHTML = '';
+
+            if (window.customerOrders.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-20 text-slate-400">
+                        <i data-lucide="package" class="w-12 h-12 mx-auto mb-3 opacity-40 text-emerald-600"></i>
+                        <p class="font-semibold text-sm text-slate-600">No orders placed yet</p>
+                        <p class="text-xs text-slate-500 mt-1">Order groceries to see them tracked here!</p>
+                    </div>`;
+            } else {
+                window.customerOrders.forEach(order => {
+                    const itemsText = order.items.map(i => `${i.name} (×${i.qty})`).join(', ');
+                    const isDelivered = order.status.toLowerCase() === 'delivered';
+                    const orderEl = document.createElement('div');
+                    orderEl.className = "p-4 bg-beige-100 rounded-2xl border border-beige-300 space-y-2.5";
+                    orderEl.innerHTML = `
+                        <div class="flex items-center justify-between border-b border-beige-300 pb-2">
+                            <div>
+                                <span class="text-xs font-extrabold text-slate-900">${order.id}</span>
+                                <span class="block text-[10px] text-slate-500 font-medium">${order.date}</span>
+                            </div>
+                            <span class="px-2.5 py-1 rounded-full text-[10px] font-bold uppercase ${isDelivered ? 'bg-emerald-600 text-white' : 'bg-amber-100 text-amber-800'}">
+                                ${order.status}
+                            </span>
+                        </div>
+                        <p class="text-xs text-slate-700 font-medium leading-relaxed">${itemsText}</p>
+                        <div class="text-[11px] text-slate-600 bg-white p-2.5 rounded-xl border border-beige-200">
+                            <span class="font-bold text-slate-800">Delivery To:</span> ${order.address}
+                        </div>
+                        <div class="flex items-center justify-between pt-1 text-xs">
+                            <span class="text-slate-500 font-semibold">Payment: <strong class="text-slate-800 uppercase">${order.payment}</strong></span>
+                            <span class="text-sm font-extrabold text-emerald-700">Total: ₹${order.total}</span>
+                        </div>
+                    `;
+                    container.appendChild(orderEl);
+                });
+            }
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.openCheckoutModal = function() {
+            if (window.cart.length === 0) {
+                window.showToast("Your cart is empty!", "warning");
+                return;
+            }
+            window.toggleCartDrawer();
+            document.getElementById('checkout-modal').classList.remove('hidden');
+        };
+
+        window.closeCheckoutModal = function() {
+            document.getElementById('checkout-modal').classList.add('hidden');
+        };
+
+        window.processCheckout = function(e) {
+            e.preventDefault();
+            const addressInput = document.getElementById('checkout-address').value.trim();
+            const paymentMethod = document.getElementById('checkout-payment').value;
+
+            const subtotal = window.cart.reduce((sum, item) => sum + (item.price * item.qty), 0);
+            const totalAmount = subtotal + 25;
+            const totalItemsCount = window.cart.reduce((sum, item) => sum + item.qty, 0);
+            const storeNames = [...new Set(window.cart.map(item => item.store))].join(', ');
+            const orderId = `ORD-${Math.floor(1000 + Math.random() * 9000)}`;
+
+            // 1. Save to Customer Orders
+            const newOrder = {
+                id: orderId,
+                date: new Date().toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }),
+                items: [...window.cart],
+                address: addressInput || "Default Customer Address",
+                payment: paymentMethod,
+                total: totalAmount,
+                status: "Order Placed"
+            };
+
+            window.customerOrders.unshift(newOrder);
+            localStorage.setItem('localmart_customer_orders', JSON.stringify(window.customerOrders));
+
+            // 2. Sync same order & exact total price to Delivery Partner Dashboard
+            const newDeliveryRide = {
+                id: orderId,
+                store: storeNames || "LocalMart Store",
+                customer: window.currentUser || "Customer",
+                address: addressInput || "Default Customer Address",
+                items: totalItemsCount,
+                payout: totalAmount,
+                status: "pending"
+            };
+
+            window.deliveryRides.unshift(newDeliveryRide);
+            localStorage.setItem('localmart_delivery_rides', JSON.stringify(window.deliveryRides));
+
+            window.cart = [];
+            window.updateCartUI();
+            window.updateMyOrdersUI();
+            window.closeCheckoutModal();
+            document.getElementById('checkout-form').reset();
+            window.showToast(`Order ${newOrder.id} (₹${totalAmount}) placed & sent to Delivery Partners!`);
+        };
+
+        window.handleSearch = function(query) {
+            const q = query.toLowerCase().trim();
+            const filtered = window.products.filter(p => 
+                p.name.toLowerCase().includes(q) || 
+                p.category.toLowerCase().includes(q) || 
+                p.store.toLowerCase().includes(q)
+            );
+            window.renderProducts(filtered);
+        };
+
+        window.filterCategory = function(cat, btn) {
+            document.querySelectorAll('.cat-filter-btn').forEach(b => {
+                b.classList.remove('neon-btn', 'text-white');
+                b.classList.add('bg-white', 'text-slate-700', 'border-beige-300');
+            });
+            btn.classList.remove('bg-white', 'text-slate-700', 'border-beige-300');
+            btn.classList.add('neon-btn', 'text-white');
+
+            if (cat === 'all') window.renderProducts(window.products);
+            else window.renderProducts(window.products.filter(p => p.category.toLowerCase() === cat.toLowerCase()));
+        };
+
+        /* VENDOR DASHBOARD LOGIC */
+        window.renderVendorInventory = function() {
+            const tbody = document.getElementById('vendor-inventory-body');
+            if (!tbody) return;
+            tbody.innerHTML = '';
+
+            if (window.products.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="py-10 text-center text-xs text-slate-500 font-semibold">No products in inventory. Add a new product!</td></tr>`;
+                return;
+            }
+
+            window.products.forEach((p) => {
+                const tr = document.createElement('tr');
+                tr.className = "border-b border-beige-200 hover:bg-beige-50 transition-colors";
+                tr.innerHTML = `
+                    <td class="py-4 px-4 flex items-center space-x-3">
+                        <img src="${p.image}" class="w-10 h-10 rounded-xl object-cover border border-beige-300">
+                        <div>
+                            <p class="font-bold text-xs text-slate-900">${p.name}</p>
+                            <p class="text-[10px] text-slate-500 font-medium">${p.category}</p>
+                        </div>
+                    </td>
+                    <td class="py-4 px-4 font-bold text-xs text-slate-900">₹${p.price}</td>
+                    <td class="py-4 px-4">
+                        <span class="inline-flex items-center px-3 py-1 rounded-full text-[10px] font-bold ${p.stock ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}">
+                            ${p.stock ? 'In Stock' : 'Out of Stock'}
+                        </span>
+                    </td>
+                    <td class="py-4 px-4 text-right">
+                        <div class="inline-flex items-center gap-2">
+                            <button onclick="toggleStock('${p.id}')" class="px-3 py-1.5 rounded-xl text-xs font-bold ${p.stock ? 'bg-amber-100 text-amber-800 hover:bg-amber-200' : 'bg-emerald-100 text-emerald-700 hover:bg-emerald-200'}">
+                                ${p.stock ? 'Mark Out of Stock' : 'Mark In Stock'}
+                            </button>
+                            <button onclick="deleteProduct('${p.id}')" class="p-1.5 rounded-xl bg-rose-100 text-rose-700 hover:bg-rose-600 hover:text-white transition-colors" title="Remove Product">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.toggleStock = function(id) {
+            const prod = window.products.find(p => String(p.id) === String(id));
+            if (prod) {
+                prod.stock = !prod.stock;
+                localStorage.setItem('localmart_products', JSON.stringify(window.products));
+                window.renderVendorInventory();
+                window.showToast(`Updated stock status for ${prod.name}`);
+            }
+        };
+
+        window.deleteProduct = function(id) {
+            const idx = window.products.findIndex(p => String(p.id) === String(id));
+            if (idx > -1) {
+                const removedName = window.products[idx].name;
+                window.products.splice(idx, 1);
+                localStorage.setItem('localmart_products', JSON.stringify(window.products));
+                window.renderVendorInventory();
+                window.showToast(`Removed "${removedName}" from store`);
+            }
+        };
+
+        window.openAddProductModal = function() {
+            document.getElementById('add-product-modal').classList.remove('hidden');
+        };
+        window.closeAddProductModal = function() {
+            document.getElementById('add-product-modal').classList.add('hidden');
+        };
+
+        window.saveNewProduct = async function(e) {
+            e.preventDefault();
+            const name = document.getElementById('new-prod-name').value;
+            const price = parseFloat(document.getElementById('new-prod-price').value);
+            const category = document.getElementById('new-prod-cat').value;
+            const image = document.getElementById('new-prod-img').value || "https://images.unsplash.com/photo-1542838132-92c53300491e?w=500&auto=format&fit=crop&q=80";
+
+            if (!name || !price) return;
+
+            const newProduct = {
+                id: Date.now().toString(),
+                name, price, category,
+                store: window.currentUser || "My Store",
+                stock: true, image
+            };
+
+            window.products.unshift(newProduct);
+            localStorage.setItem('localmart_products', JSON.stringify(window.products));
+            window.renderVendorInventory();
+            window.closeAddProductModal();
+            document.getElementById('add-product-form').reset();
+            window.showToast(`Product "${name}" added to inventory!`);
+        };
+
+        /* RIDER DASHBOARD LOGIC */
+        window.renderDeliveryRides = function() {
+            window.deliveryRides = JSON.parse(localStorage.getItem('localmart_delivery_rides')) || defaultDeliveryRides;
+            const container = document.getElementById('rides-list');
+            if (!container) return;
+            container.innerHTML = '';
+
+            window.deliveryRides.forEach((ride) => {
+                const card = document.createElement('div');
+                card.className = "glass-card p-5 rounded-3xl flex flex-col md:flex-row items-start md:items-center justify-between gap-4";
+                card.innerHTML = `
+                    <div class="flex items-start space-x-4">
+                        <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 border border-amber-200 flex items-center justify-center shrink-0">
+                            <i data-lucide="bike" class="w-6 h-6"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center space-x-2">
+                                <span class="font-bold text-sm text-slate-900">${ride.id}</span>
+                                <span class="text-[10px] px-2.5 py-0.5 font-bold rounded-full ${ride.status === 'completed' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'} uppercase">${ride.status}</span>
+                            </div>
+                            <p class="text-xs text-slate-600 font-medium mt-1">Pick up: <strong class="text-slate-900">${ride.store}</strong> → Drop: <strong class="text-slate-900">${ride.address}</strong></p>
+                            <p class="text-xs text-slate-500 mt-0.5">Customer: ${ride.customer} • ${ride.items} items</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center justify-between md:justify-end w-full md:w-auto gap-4">
+                        <div class="text-left md:text-right">
+                            <span class="text-[10px] text-slate-500 uppercase font-bold block">Order Amount</span>
+                            <span class="text-lg font-extrabold text-emerald-700">₹${ride.payout}</span>
+                        </div>
+                        ${ride.status === 'pending' ? `
+                            <button onclick="completeRide('${ride.id}')" class="neon-btn text-white px-5 py-2.5 rounded-2xl text-xs font-bold">
+                                Complete Delivery
+                            </button>
+                        ` : `
+                            <span class="text-xs text-emerald-800 font-bold flex items-center gap-1 bg-emerald-100 px-3 py-1.5 rounded-xl">
+                                <i data-lucide="check-circle" class="w-4 h-4 text-emerald-700"></i> Delivered
+                            </span>
+                        `}
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.completeRide = function(id) {
+            const ride = window.deliveryRides.find(r => r.id === id);
+            if (ride) {
+                ride.status = 'completed';
+                localStorage.setItem('localmart_delivery_rides', JSON.stringify(window.deliveryRides));
+
+                // Customer ke My Orders me bhi Delivered update karein
+                const custOrder = window.customerOrders.find(o => o.id === id);
+                if (custOrder) {
+                    custOrder.status = 'Delivered';
+                    localStorage.setItem('localmart_customer_orders', JSON.stringify(window.customerOrders));
+                }
+
+                window.renderDeliveryRides();
+                window.showToast(`Order ${id} marked as Delivered!`);
+            }
+        };
+
+        /* ADMIN DASHBOARD LOGIC */
+        window.renderAdminDashboard = function() {
+            const vContainer = document.getElementById('admin-vendor-requests');
+            const rContainer = document.getElementById('admin-rider-requests');
+            
+            if (vContainer) {
+                vContainer.innerHTML = '';
+                if (window.vendorRequests.length === 0) vContainer.innerHTML = `<p class="text-xs text-slate-500 font-medium">No vendor stores or applications found.</p>`;
+                else {
+                    window.vendorRequests.forEach(r => {
+                        const el = document.createElement('div');
+                        el.className = "p-4 border border-beige-300 rounded-2xl bg-beige-100 flex justify-between items-center gap-3 mb-3 text-xs";
+                        el.innerHTML = `
+                            <div>
+                                <p class="font-bold text-slate-900">${r.storeName} (${r.owner})</p>
+                                <p class="text-slate-600 mt-0.5">Phone: ${r.phone} • Status: <strong class="uppercase ${r.status === 'approved' ? 'text-emerald-700' : (r.status === 'rejected' ? 'text-rose-700' : 'text-amber-700')}">${r.status}</strong></p>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                ${r.status === 'pending' ? `
+                                    <button onclick="approveVendor('${r.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl font-bold">Approve</button>
+                                    <button onclick="rejectVendor('${r.id}')" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-xl font-bold">Reject</button>
+                                ` : ''}
+                                <button onclick="removeVendor('${r.id}')" class="bg-rose-100 text-rose-700 hover:bg-rose-600 hover:text-white px-3 py-1.5 rounded-xl font-bold transition-colors flex items-center gap-1" title="Remove Vendor">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Remove
+                                </button>
+                            </div>
+                        `;
+                        vContainer.appendChild(el);
+                    });
+                }
+            }
+
+            if (rContainer) {
+                rContainer.innerHTML = '';
+                if (window.riderRequests.length === 0) rContainer.innerHTML = `<p class="text-xs text-slate-500 font-medium">No delivery partners or applications found.</p>`;
+                else {
+                    window.riderRequests.forEach(r => {
+                        const el = document.createElement('div');
+                        el.className = "p-4 border border-beige-300 rounded-2xl bg-beige-100 flex justify-between items-center gap-3 mb-3 text-xs";
+                        el.innerHTML = `
+                            <div>
+                                <p class="font-bold text-slate-900">${r.name} (${r.vehicle})</p>
+                                <p class="text-slate-600 mt-0.5">Phone: ${r.phone} • Status: <strong class="uppercase ${r.status === 'approved' ? 'text-emerald-700' : (r.status === 'rejected' ? 'text-rose-700' : 'text-amber-700')}">${r.status}</strong></p>
+                            </div>
+                            <div class="flex items-center gap-2 shrink-0">
+                                ${r.status === 'pending' ? `
+                                    <button onclick="approveRider('${r.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-xl font-bold">Approve</button>
+                                    <button onclick="rejectRider('${r.id}')" class="bg-amber-600 hover:bg-amber-700 text-white px-3 py-1.5 rounded-xl font-bold">Reject</button>
+                                ` : ''}
+                                <button onclick="removeRider('${r.id}')" class="bg-rose-100 text-rose-700 hover:bg-rose-600 hover:text-white px-3 py-1.5 rounded-xl font-bold transition-colors flex items-center gap-1" title="Remove Delivery Partner">
+                                    <i data-lucide="trash-2" class="w-3.5 h-3.5"></i> Remove
+                                </button>
+                            </div>
+                        `;
+                        rContainer.appendChild(el);
+                    });
+                }
+            }
+            if (window.lucide) lucide.createIcons();
+        };
+
+        window.approveVendor = function(id) {
+            const req = window.vendorRequests.find(v => v.id === id);
+            if (req) {
+                req.status = 'approved';
+                localStorage.setItem('localmart_vendor_reqs', JSON.stringify(window.vendorRequests));
+                window.renderAdminDashboard();
+                window.showToast(`Vendor Approved!`);
+            }
+        };
+
+        window.rejectVendor = function(id) {
+            const req = window.vendorRequests.find(v => v.id === id);
+            if (req) {
+                req.status = 'rejected';
+                localStorage.setItem('localmart_vendor_reqs', JSON.stringify(window.vendorRequests));
+                window.renderAdminDashboard();
+                window.showToast(`Vendor Request Rejected`);
+            }
+        };
+
+        window.removeVendor = function(id) {
+            const idx = window.vendorRequests.findIndex(v => v.id === id);
+            if (idx > -1) {
+                const storeName = window.vendorRequests[idx].storeName;
+                window.vendorRequests.splice(idx, 1);
+                localStorage.setItem('localmart_vendor_reqs', JSON.stringify(window.vendorRequests));
+                window.renderAdminDashboard();
+                window.showToast(`Vendor "${storeName}" removed by Admin`);
+            }
+        };
+
+        window.approveRider = function(id) {
+            const req = window.riderRequests.find(r => r.id === id);
+            if (req) {
+                req.status = 'approved';
+                localStorage.setItem('localmart_rider_reqs', JSON.stringify(window.riderRequests));
+                window.renderAdminDashboard();
+                window.showToast(`Rider Approved!`);
+            }
+        };
+
+        window.rejectRider = function(id) {
+            const req = window.riderRequests.find(r => r.id === id);
+            if (req) {
+                req.status = 'rejected';
+                localStorage.setItem('localmart_rider_reqs', JSON.stringify(window.riderRequests));
+                window.renderAdminDashboard();
+                window.showToast(`Rider Application Rejected`);
+            }
+        };
+
+        window.removeRider = function(id) {
+            const idx = window.riderRequests.findIndex(r => r.id === id);
+            if (idx > -1) {
+                const riderName = window.riderRequests[idx].name;
+                window.riderRequests.splice(idx, 1);
+                localStorage.setItem('localmart_rider_reqs', JSON.stringify(window.riderRequests));
+                window.renderAdminDashboard();
+                window.showToast(`Delivery Partner "${riderName}" removed by Admin`);
+            }
+        };
+
+        /* MODALS & AUTH HANDLERS */
+        window.openAuthModal = function(role) {
+            window.pendingRole = role;
+            document.getElementById('modal-role-title').innerText = `${role.toUpperCase()} Login / Access`;
+            document.getElementById('auth-modal').classList.remove('hidden');
+        };
+        window.closeAuthModal = function() {
+            document.getElementById('auth-modal').classList.add('hidden');
+        };
+
+        window.handleAuthLogin = function(e) {
+            e.preventDefault();
+            const input = document.getElementById('auth-user-input').value;
+            if (!input) return;
+            window.closeAuthModal();
+            window.enterPortal(window.pendingRole || 'customer', input);
+        };
+
+        window.openApplyVendorModal = function() {
+            document.getElementById('apply-vendor-modal').classList.remove('hidden');
+        };
+        window.closeApplyVendorModal = function() {
+            document.getElementById('apply-vendor-modal').classList.add('hidden');
+        };
+        window.handleVendorApplySubmit = function(e) {
+            e.preventDefault();
+            const storeName = document.getElementById('v-store-name').value;
+            const owner = document.getElementById('v-owner-name').value;
+            const phone = document.getElementById('v-phone').value;
+
+            window.vendorRequests.push({
+                id: `VREQ-${Date.now().toString().slice(-3)}`,
+                storeName, owner, phone, status: "pending"
+            });
+            localStorage.setItem('localmart_vendor_reqs', JSON.stringify(window.vendorRequests));
+
+            window.closeApplyVendorModal();
+            window.showToast("Application submitted to Admin!");
+            document.getElementById('apply-vendor-form').reset();
+        };
+
+        window.openApplyRiderModal = function() {
+            document.getElementById('apply-rider-modal').classList.remove('hidden');
+        };
+        window.closeApplyRiderModal = function() {
+            document.getElementById('apply-rider-modal').classList.add('hidden');
+        };
+        window.handleRiderApplySubmit = function(e) {
+            e.preventDefault();
+            const name = document.getElementById('r-name').value;
+            const phone = document.getElementById('r-phone').value;
+            const vehicle = document.getElementById('r-vehicle').value;
+
+            window.riderRequests.push({
+                id: `RREQ-${Date.now().toString().slice(-3)}`,
+                name, phone, vehicle, status: "pending"
+            });
+            localStorage.setItem('localmart_rider_reqs', JSON.stringify(window.riderRequests));
+
+            window.closeApplyRiderModal();
+            window.showToast("Driver application sent to Admin!");
+            document.getElementById('apply-rider-form').reset();
+        };
+
+        window.openAdminLoginModal = function() {
+            document.getElementById('admin-login-modal').classList.remove('hidden');
+        };
+        window.closeAdminLoginModal = function() {
+            document.getElementById('admin-login-modal').classList.add('hidden');
+        };
+        window.handleAdminLoginSubmit = function(e) {
+            e.preventDefault();
+            const pass = document.getElementById('admin-pass-input').value;
+            if (pass === 'admin123' || pass === 'admin') {
+                window.closeAdminLoginModal();
+                window.enterPortal('admin', 'SYSTEM ADMIN');
+            } else {
+                window.showToast("Incorrect Admin Password! (Default: admin123)", "warning");
+            }
+        };
+    </script>
+</head>
+<body class="beige-bg min-h-screen flex flex-col antialiased relative selection:bg-emerald-600 selection:text-white">
+
+    <!-- INITIAL LANDING PORTAL (ENTRY SCREEN) -->
+    <div id="portal-landing" class="min-h-screen flex flex-col justify-center items-center px-4 py-12 relative z-20">
+        <div class="text-center max-w-3xl mb-12 animate-fade-in">
+            <div class="inline-flex items-center space-x-2 bg-emerald-100 border border-emerald-200 px-4 py-1.5 rounded-full text-emerald-800 text-xs font-bold mb-4">
+                <i data-lucide="zap" class="w-4 h-4"></i>
+                <span>HYPERLOCAL INTEGRATED SYSTEM</span>
+            </div>
+            <h1 class="text-4xl md:text-6xl font-extrabold text-slate-900 tracking-tight mb-4">
+                Welcome to <span class="text-emerald-600">LocalMart</span>
+            </h1>
+            <p class="text-slate-600 text-base md:text-lg max-w-xl mx-auto font-medium">
+                Apne specific role ke according portal choose karke login karein.
+            </p>
+        </div>
+
+        <!-- 4 ROLE PORTAL CARDS -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 max-w-7xl w-full px-4 animate-fade-in">
+            
+            <!-- 1. CUSTOMER PORTAL -->
+            <div class="glass-card p-6 rounded-3xl flex flex-col justify-between relative group">
+                <div>
+                    <div class="w-14 h-14 rounded-2xl bg-emerald-100 text-emerald-700 border border-emerald-200 flex items-center justify-center mb-6 group-hover:scale-105 transition-transform">
+                        <i data-lucide="shopping-bag" class="w-7 h-7"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-900 mb-2">Customer</h3>
+                    <p class="text-xs text-slate-600 leading-relaxed mb-6">Browse fresh groceries, order from local stores, and get instant 15-minute delivery.</p>
+                </div>
+                <div class="space-y-2">
+                    <button onclick="window.openAuthModal('customer')" class="neon-btn w-full text-white font-bold py-3 rounded-2xl text-xs shadow-sm">
+                        Customer Login
+                    </button>
+                    <button onclick="window.enterPortal('customer', 'Guest Customer')" class="w-full bg-beige-100 hover:bg-beige-200 text-slate-800 font-bold py-2.5 rounded-2xl text-xs border border-beige-300">
+                        Browse as Guest
+                    </button>
+                </div>
+            </div>
+
+            <!-- 2. VENDOR PORTAL -->
+            <div class="glass-card p-6 rounded-3xl flex flex-col justify-between relative group">
+                <div>
+                    <div class="w-14 h-14 rounded-2xl bg-purple-100 text-purple-700 border border-purple-200 flex items-center justify-center mb-6 group-hover:scale-105 transition-transform">
+                        <i data-lucide="store" class="w-7 h-7"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-900 mb-2">Vendor Store</h3>
+                    <p class="text-xs text-slate-600 leading-relaxed mb-6">Manage your store inventory, toggle product stock, and accept new local orders.</p>
+                </div>
+                <div class="space-y-2">
+                    <button onclick="window.openAuthModal('vendor')" class="bg-purple-600 hover:bg-purple-700 text-white font-bold w-full py-3 rounded-2xl text-xs shadow-sm">
+                        Vendor Login
+                    </button>
+                    <button onclick="window.openApplyVendorModal()" class="w-full bg-beige-100 hover:bg-beige-200 text-slate-800 font-bold py-2.5 rounded-2xl text-xs border border-beige-300">
+                        Apply for New Shop
+                    </button>
+                </div>
+            </div>
+
+            <!-- 3. DELIVERY PARTNER PORTAL -->
+            <div class="glass-card p-6 rounded-3xl flex flex-col justify-between relative group">
+                <div>
+                    <div class="w-14 h-14 rounded-2xl bg-amber-100 text-amber-700 border border-amber-200 flex items-center justify-center mb-6 group-hover:scale-105 transition-transform">
+                        <i data-lucide="bike" class="w-7 h-7"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-900 mb-2">Delivery Partner</h3>
+                    <p class="text-xs text-slate-600 leading-relaxed mb-6">View active pickup orders, drop locations, track earnings, and complete deliveries.</p>
+                </div>
+                <div class="space-y-2">
+                    <button onclick="window.openAuthModal('delivery')" class="bg-amber-600 hover:bg-amber-700 text-white font-bold w-full py-3 rounded-2xl text-xs shadow-sm">
+                        Rider Login
+                    </button>
+                    <button onclick="window.openApplyRiderModal()" class="w-full bg-beige-100 hover:bg-beige-200 text-slate-800 font-bold py-2.5 rounded-2xl text-xs border border-beige-300">
+                        Apply as Partner
+                    </button>
+                </div>
+            </div>
+
+            <!-- 4. ADMIN CONTROL PANEL -->
+            <div class="glass-card p-6 rounded-3xl flex flex-col justify-between relative group">
+                <div>
+                    <div class="w-14 h-14 rounded-2xl bg-rose-100 text-rose-700 border border-rose-200 flex items-center justify-center mb-6 group-hover:scale-105 transition-transform">
+                        <i data-lucide="shield-check" class="w-7 h-7"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-slate-900 mb-2">Admin Control</h3>
+                    <p class="text-xs text-slate-600 leading-relaxed mb-6">Review & approve new vendor store registrations and delivery rider onboarding requests.</p>
+                </div>
+                <div>
+                    <button onclick="window.openAdminLoginModal()" class="bg-rose-600 hover:bg-rose-700 text-white font-bold w-full py-3 rounded-2xl text-xs shadow-sm">
+                        System Admin Access
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- MAIN APP NAVBAR (VISIBLE AFTER LOGIN) -->
+    <header id="main-app-header" class="hidden sticky top-0 z-40 bg-white border-b border-beige-300 shadow-sm transition-all">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-4">
+            
+            <div class="flex items-center space-x-3 cursor-pointer" onclick="window.logout()">
+                <div class="w-11 h-11 rounded-2xl bg-emerald-600 flex items-center justify-center text-white font-bold shadow-sm">
+                    <i data-lucide="shopping-basket" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <span class="text-2xl font-extrabold text-slate-900">Local<span class="text-emerald-600">Mart</span></span>
+                    <span id="user-role-tag" class="block text-[10px] font-bold tracking-widest text-emerald-700 uppercase -mt-1">PORTAL</span>
+                </div>
+            </div>
+
+            <div id="nav-search-bar" class="hidden md:flex flex-1 max-w-md mx-8 relative">
+                <i data-lucide="search" class="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                <input type="text" id="product-search" oninput="window.handleSearch(this.value)" placeholder="Search fresh milk, fruits, bread, snacks..." 
+                       class="w-full pl-11 pr-4 py-2.5 bg-beige-100 text-slate-900 text-sm rounded-2xl border border-beige-300 focus:border-emerald-600 focus:bg-white focus:outline-none">
+            </div>
+
+            <div class="flex items-center space-x-2.5">
+                <!-- MY ORDERS BUTTON (CUSTOMER ONLY) -->
+                <button id="nav-orders-btn" onclick="window.toggleOrdersDrawer()" class="hidden relative flex items-center space-x-2 bg-beige-100 hover:bg-beige-200 text-slate-800 px-4 py-2.5 rounded-2xl border border-beige-300 transition-colors">
+                    <i data-lucide="package" class="w-4 h-4 text-emerald-700"></i>
+                    <span class="text-xs font-bold hidden sm:inline">My Orders</span>
+                    <span id="orders-count-badge" class="bg-emerald-600 text-white text-[11px] font-bold px-2 py-0.5 rounded-full min-w-[20px] text-center">0</span>
+                </button>
+
+                <!-- CART BUTTON (CUSTOMER ONLY) -->
+                <button id="nav-cart-btn" onclick="window.toggleCartDrawer()" class="hidden relative flex items-center space-x-2 neon-btn text-white px-4 py-2.5 rounded-2xl shadow-sm">
+                    <i data-lucide="shopping-cart" class="w-4 h-4"></i>
+                    <span class="text-xs font-bold uppercase tracking-wider hidden sm:inline">Cart</span>
+                    <span id="cart-count-badge" class="bg-slate-900 text-white text-[11px] font-bold px-2 py-0.5 rounded-full min-w-[20px] text-center">0</span>
+                </button>
+
+                <div class="flex items-center space-x-2 bg-beige-100 px-3.5 py-2 rounded-2xl border border-beige-300">
+                    <i data-lucide="user-check" class="w-4 h-4 text-emerald-700"></i>
+                    <span id="user-profile-badge" class="text-xs font-bold text-slate-800">User</span>
+                </div>
+
+                <button onclick="window.logout()" class="p-2.5 text-slate-600 hover:text-rose-600 bg-beige-100 hover:bg-rose-50 rounded-2xl border border-beige-300 transition-colors" title="Logout Portal">
+                    <i data-lucide="log-out" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- VIEW 1: CUSTOMER MARKETPLACE -->
+    <main id="view-customer" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 animate-fade-in relative z-10">
+        <div class="relative overflow-hidden rounded-3xl text-white p-8 md:p-14 mb-10 border border-beige-300 shadow-lg group">
+            <img src="https://images.unsplash.com/photo-1542838132-92c53300491e?w=1600&auto=format&fit=crop&q=80" 
+                 alt="Grocery" 
+                 class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-1000 brightness-50">
+            <div class="absolute inset-0 bg-gradient-to-r from-slate-950/85 via-slate-950/60 to-transparent"></div>
+
+            <div class="relative z-10 max-w-xl">
+                <div class="bg-slate-950/75 backdrop-blur-md p-6 md:p-8 rounded-3xl border border-white/15 shadow-xl">
+                    <span class="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full text-xs font-bold bg-emerald-600 text-white mb-4">
+                        <i data-lucide="zap" class="w-3.5 h-3.5"></i> Express 15-Minute Local Delivery
+                    </span>
+                    <h1 class="text-3xl md:text-5xl font-extrabold text-white mb-4 leading-tight">
+                        Fresh Groceries Near You.
+                    </h1>
+                    <p class="text-slate-200 text-sm md:text-base mb-6 leading-relaxed">
+                        Instant dispatch from nearby stores with fresh quality assurance.
+                    </p>
+                    <div class="flex flex-wrap gap-3">
+                        <a href="#marketplace-grid" class="neon-btn text-white px-6 py-3 rounded-2xl font-bold text-sm shadow-md inline-block">
+                            Explore Marketplace
+                        </a>
+                        <button onclick="window.toggleOrdersDrawer()" class="bg-white/15 hover:bg-white/25 text-white px-5 py-3 rounded-2xl font-bold text-sm border border-white/25 transition-colors flex items-center gap-2">
+                            <i data-lucide="package" class="w-4 h-4"></i>
+                            <span>My Orders</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mb-8">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-extrabold text-slate-900">Categories</h2>
+                <span class="text-xs text-emerald-700 font-bold uppercase tracking-widest">Realtime Sync</span>
+            </div>
+            <div class="flex items-center space-x-3 overflow-x-auto pb-3">
+                <button onclick="window.filterCategory('all', this)" class="cat-filter-btn neon-btn text-white px-5 py-2.5 rounded-2xl font-bold text-xs whitespace-nowrap">All Products</button>
+                <button onclick="window.filterCategory('dairy', this)" class="cat-filter-btn bg-white text-slate-700 border border-beige-300 px-5 py-2.5 rounded-2xl font-bold text-xs whitespace-nowrap hover:bg-beige-100">🥛 Dairy & Milk</button>
+                <button onclick="window.filterCategory('fruits', this)" class="cat-filter-btn bg-white text-slate-700 border border-beige-300 px-5 py-2.5 rounded-2xl font-bold text-xs whitespace-nowrap hover:bg-beige-100">🍎 Fresh Fruits</button>
+                <button onclick="window.filterCategory('vegetables', this)" class="cat-filter-btn bg-white text-slate-700 border border-beige-300 px-5 py-2.5 rounded-2xl font-bold text-xs whitespace-nowrap hover:bg-beige-100">🥬 Vegetables</button>
+                <button onclick="window.filterCategory('bakery', this)" class="cat-filter-btn bg-white text-slate-700 border border-beige-300 px-5 py-2.5 rounded-2xl font-bold text-xs whitespace-nowrap hover:bg-beige-100">🍞 Bakery & Bread</button>
+                <button onclick="window.filterCategory('essentials', this)" class="cat-filter-btn bg-white text-slate-700 border border-beige-300 px-5 py-2.5 rounded-2xl font-bold text-xs whitespace-nowrap hover:bg-beige-100">🌻 Oils & Groceries</button>
+            </div>
+        </div>
+
+        <div id="marketplace-grid" class="scroll-mt-32">
+            <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6"></div>
+        </div>
+    </main>
+
+    <!-- VIEW 2: VENDOR DASHBOARD -->
+    <main id="view-vendor" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 relative z-10 animate-fade-in">
+        <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 mb-8">
+            <div>
+                <span class="text-xs font-bold text-emerald-700 tracking-widest uppercase">Vendor Portal</span>
+                <h1 class="text-2xl md:text-3xl font-extrabold text-slate-900">Store Inventory & Controls</h1>
+            </div>
+            <button onclick="window.openAddProductModal()" class="neon-btn text-white px-5 py-2.5 rounded-2xl font-bold text-xs shadow-sm flex items-center space-x-2">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>Add Product to Store</span>
+            </button>
+        </div>
+
+        <div class="glass-card rounded-3xl p-6 shadow-sm">
+            <h3 class="text-base font-bold text-slate-900 mb-4">Stock Management</h3>
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-beige-300 text-slate-500 text-[11px] font-bold uppercase tracking-wider">
+                            <th class="py-3 px-4">Product</th>
+                            <th class="py-3 px-4">Price</th>
+                            <th class="py-3 px-4">Status</th>
+                            <th class="py-3 px-4 text-right">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="vendor-inventory-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- VIEW 3: RIDER DASHBOARD -->
+    <main id="view-delivery" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 relative z-10 animate-fade-in">
+        <div class="mb-8">
+            <span class="text-xs font-bold text-amber-700 tracking-widest uppercase">Delivery Portal</span>
+            <h1 class="text-2xl md:text-3xl font-extrabold text-slate-900">Active Pickup Orders</h1>
+        </div>
+        <div id="rides-list" class="space-y-4"></div>
+    </main>
+
+    <!-- VIEW 4: ADMIN CONTROL PANEL -->
+    <main id="view-admin" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 relative z-10 animate-fade-in">
+        <div class="mb-8">
+            <span class="text-xs font-bold text-rose-700 tracking-widest uppercase">System Admin</span>
+            <h1 class="text-2xl md:text-3xl font-extrabold text-slate-900">Applications & Approvals</h1>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div class="glass-card p-6 rounded-3xl">
+                <h3 class="text-base font-bold text-slate-900 mb-4">Vendor Applications</h3>
+                <div id="admin-vendor-requests" class="space-y-3"></div>
+            </div>
+            <div class="glass-card p-6 rounded-3xl">
+                <h3 class="text-base font-bold text-slate-900 mb-4">Delivery Applications</h3>
+                <div id="admin-rider-requests" class="space-y-3"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- CART DRAWER -->
+    <div id="cart-overlay" onclick="window.toggleCartDrawer()" class="hidden fixed inset-0 z-50 bg-slate-900/40"></div>
+    <div id="cart-drawer" class="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-white shadow-2xl transition-transform duration-300 transform translate-x-full flex flex-col border-l border-beige-300">
+        <div class="p-6 border-b border-beige-300 flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <i data-lucide="shopping-bag" class="w-5 h-5 text-emerald-600"></i>
+                <h2 class="font-extrabold text-slate-900 text-lg">Your Cart</h2>
+            </div>
+            <button onclick="window.toggleCartDrawer()" class="text-slate-500 hover:text-slate-900 p-2 rounded-xl">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <div id="cart-items" class="flex-1 p-6 space-y-4 overflow-y-auto"></div>
+        <div class="p-6 border-t border-beige-300 bg-beige-50 space-y-3">
+            <div class="flex justify-between text-xs text-slate-600 font-medium">
+                <span>Subtotal</span>
+                <span id="cart-subtotal" class="font-bold text-slate-900">₹0</span>
+            </div>
+            <div class="flex justify-between text-xs text-slate-600 font-medium">
+                <span>Delivery Charge</span>
+                <span class="font-bold text-slate-900">₹25</span>
+            </div>
+            <div class="flex justify-between text-base font-extrabold text-slate-900 pt-2 border-t border-beige-300">
+                <span>Total Amount</span>
+                <span id="cart-total" class="text-emerald-700">₹25</span>
+            </div>
+            <button onclick="window.openCheckoutModal()" class="neon-btn w-full text-white font-bold py-3.5 rounded-2xl text-sm shadow-md mt-2">
+                Proceed to Checkout
+            </button>
+        </div>
+    </div>
+
+    <!-- MY ORDERS DRAWER (CUSTOMER) -->
+    <div id="orders-overlay" onclick="window.toggleOrdersDrawer()" class="hidden fixed inset-0 z-50 bg-slate-900/40"></div>
+    <div id="orders-drawer" class="fixed inset-y-0 right-0 z-50 w-full max-w-md bg-white shadow-2xl transition-transform duration-300 transform translate-x-full flex flex-col border-l border-beige-300">
+        <div class="p-6 border-b border-beige-300 flex items-center justify-between bg-beige-50">
+            <div class="flex items-center space-x-2">
+                <i data-lucide="package" class="w-5 h-5 text-emerald-700"></i>
+                <h2 class="font-extrabold text-slate-900 text-lg">My Orders</h2>
+            </div>
+            <button onclick="window.toggleOrdersDrawer()" class="text-slate-500 hover:text-slate-900 p-2 rounded-xl">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+        <div id="my-orders-list" class="flex-1 p-6 space-y-4 overflow-y-auto"></div>
+    </div>
+
+    <!-- CHECKOUT MODAL -->
+    <div id="checkout-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 w-full max-w-md border border-beige-300 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="font-extrabold text-lg text-slate-900">Checkout</h3>
+                <button onclick="window.closeCheckoutModal()" class="text-slate-500 hover:text-slate-900"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="checkout-form" onsubmit="window.processCheckout(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Delivery Address</label>
+                    <textarea id="checkout-address" required placeholder="Full Address..." class="w-full px-3.5 py-2.5 bg-beige-100 border border-beige-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-emerald-600 h-20 resize-none"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Payment Method</label>
+                    <select id="checkout-payment" class="w-full px-3.5 py-2.5 bg-beige-100 border border-beige-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-emerald-600">
+                        <option value="UPI / Google Pay">UPI / Google Pay</option>
+                        <option value="Cash on Delivery">Cash on Delivery</option>
+                    </select>
+                </div>
+                <button type="submit" class="neon-btn w-full text-white font-bold py-3.5 rounded-xl text-xs shadow-md">
+                    Place Express Order
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ADD PRODUCT MODAL -->
+    <div id="add-product-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 w-full max-w-md border border-beige-300 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="font-extrabold text-lg text-slate-900">Add Product</h3>
+                <button onclick="window.closeAddProductModal()" class="text-slate-500 hover:text-slate-900"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="add-product-form" onsubmit="window.saveNewProduct(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Product Name</label>
+                    <input type="text" id="new-prod-name" required class="w-full px-3.5 py-2.5 bg-beige-100 border border-beige-300 rounded-xl text-xs text-slate-900 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Price (₹)</label>
+                    <input type="number" id="new-prod-price" required class="w-full px-3.5 py-2.5 bg-beige-100 border border-beige-300 rounded-xl text-xs text-slate-900 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Category</label>
+                    <select id="new-prod-cat" class="w-full px-3.5 py-2.5 bg-beige-100 border border-beige-300 rounded-xl text-xs text-slate-900 focus:outline-none">
+                        <option value="Dairy">Dairy</option>
+                        <option value="Fruits">Fruits</option>
+                        <option value="Vegetables">Vegetables</option>
+                        <option value="Bakery">Bakery</option>
+                        <option value="Essentials">Essentials</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Image URL</label>
+                    <input type="url" id="new-prod-img" placeholder="https://..." class="w-full px-3.5 py-2.5 bg-beige-100 border border-beige-300 rounded-xl text-xs text-slate-900 focus:outline-none">
+                </div>
+                <button type="submit" class="neon-btn w-full text-white font-bold py-3 rounded-xl text-xs shadow-md">Save Product</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- GENERIC AUTH MODAL -->
+    <div id="auth-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 w-full max-w-sm border border-beige-300 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 id="modal-role-title" class="font-extrabold text-lg text-slate-900">Login</h3>
+                <button onclick="window.closeAuthModal()" class="text-slate-500 hover:text-slate-900"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="window.handleAuthLogin(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Phone or Email</label>
+                    <input type="text" id="auth-user-input" required placeholder="Mobile / Email" class="w-full px-3.5 py-2.5 bg-beige-100 border border-beige-300 rounded-xl text-xs text-slate-900 focus:outline-none">
+                </div>
+                <button type="submit" class="bg-slate-900 hover:bg-slate-800 text-white w-full font-bold py-3 rounded-xl text-xs shadow-sm">
+                    Continue to Dashboard
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- APPLY FOR VENDOR MODAL -->
+    <div id="apply-vendor-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 w-full max-w-md border border-beige-300 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="font-extrabold text-lg text-slate-900">Apply for New Shop</h3>
+                <button onclick="window.closeApplyVendorModal()" class="text-slate-500 hover:text-slate-900"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="apply-vendor-form" onsubmit="window.handleVendorApplySubmit(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Store Name</label>
+                    <input type="text" id="v-store-name" required placeholder="e.g. Verma Grocery" class="w-full px-3.5 py-2.5 bg-beige-100 border border-beige-300 rounded-xl text-xs text-slate-900 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Owner Name</label>
+                    <input type="text" id="v-owner-name" required placeholder="Owner Full Name" class="w-full px-3.5 py-2.5 bg-beige-100 border border-beige-300 rounded-xl text-xs text-slate-900 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Phone Number</label>
+                    <input type="tel" id="v-phone" required placeholder="10-digit mobile" class="w-full px-3.5 py-2.5 bg-beige-100 border border-beige-300 rounded-xl text-xs text-slate-900 focus:outline-none">
+                </div>
+                <button type="submit" class="bg-purple-600 hover:bg-purple-700 text-white w-full font-bold py-3 rounded-xl text-xs shadow-sm">
+                    Submit Application
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- APPLY FOR RIDER MODAL -->
+    <div id="apply-rider-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 w-full max-w-md border border-beige-300 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="font-extrabold text-lg text-slate-900">Apply as Delivery Partner</h3>
+                <button onclick="window.closeApplyRiderModal()" class="text-slate-500 hover:text-slate-900"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="apply-rider-form" onsubmit="window.handleRiderApplySubmit(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Full Name</label>
+                    <input type="text" id="r-name" required placeholder="Your Name" class="w-full px-3.5 py-2.5 bg-beige-100 border border-beige-300 rounded-xl text-xs text-slate-900 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Phone Number</label>
+                    <input type="tel" id="r-phone" required placeholder="Mobile Number" class="w-full px-3.5 py-2.5 bg-beige-100 border border-beige-300 rounded-xl text-xs text-slate-900 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Vehicle Type</label>
+                    <select id="r-vehicle" class="w-full px-3.5 py-2.5 bg-beige-100 border border-beige-300 rounded-xl text-xs text-slate-900 focus:outline-none">
+                        <option value="Motorcycle">Motorcycle / Scooter</option>
+                        <option value="Bicycle">Bicycle</option>
+                        <option value="Electric Scooter">Electric Scooter</option>
+                    </select>
+                </div>
+                <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white w-full font-bold py-3 rounded-xl text-xs shadow-sm">
+                    Register Rider
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ADMIN LOGIN MODAL -->
+    <div id="admin-login-modal" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl p-6 w-full max-w-sm border border-beige-300 shadow-2xl space-y-4">
+            <div class="flex justify-between items-center">
+                <h3 class="font-extrabold text-lg text-slate-900">System Admin Login</h3>
+                <button onclick="window.closeAdminLoginModal()" class="text-slate-500 hover:text-slate-900"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form onsubmit="window.handleAdminLoginSubmit(event)" class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Admin Password</label>
+                    <input type="password" id="admin-pass-input" required placeholder="Enter password (default: admin123)" class="w-full px-3.5 py-2.5 bg-beige-100 border border-beige-300 rounded-xl text-xs text-slate-900 focus:outline-none">
+                </div>
+                <button type="submit" class="bg-rose-600 hover:bg-rose-700 text-white w-full font-bold py-3 rounded-xl text-xs shadow-sm">
+                    Access Admin Panel
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast-notification" class="fixed bottom-6 right-6 z-50 flex items-center space-x-3 bg-slate-900 text-white px-5 py-3.5 rounded-2xl shadow-xl border border-slate-800 transition-all duration-300 transform translate-y-20 opacity-0 pointer-events-none">
+        <span id="toast-icon"><i data-lucide="check-circle" class="w-5 h-5 text-emerald-400"></i></span>
+        <span id="toast-message" class="text-xs font-bold">Portal Ready!</span>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            if (window.lucide) window.lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
